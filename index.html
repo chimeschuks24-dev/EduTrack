@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EduTrack | Smart Attendance Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script>
+        // Tailwind Config must remain here as it's used by the CDN script
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff', 100: '#e0f2fe', 200: '#bae6fd', 300: '#7dd3fc',
+                            400: '#38bdf8', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1',
+                            800: '#075985', 900: '#0c4a6e',
+                        },
+                        secondary: {
+                            50: '#f5f3ff', 100: '#ede9fe', 200: '#ddd6fe', 300: '#c4b5fd',
+                            400: '#a78bfa', 500: '#8b5cf6', 600: '#7c3aed', 700: '#6d28d9',
+                            800: '#5b21b6', 900: '#4c1d95',
+                        },
+                        dark: { 800: '#1e293b', 900: '#0f172a', }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.3s ease-in-out',
+                        'slide-up': 'slideUp 0.4s ease-out',
+                        'slide-down': 'slideDown 0.4s ease-out',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' }, },
+                        slideUp: { '0%': { transform: 'translateY(20px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' }, },
+                        slideDown: { '0%': { transform: 'translateY(-20px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' }, }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 text-gray-900 dark:bg-dark-900 dark:text-gray-100 transition-colors duration-300">
+    <!-- Notification Area -->
+    <div id="notification-area" class="fixed top-4 right-4 z-[100] space-y-3 w-[90vw] max-w-sm sm:w-96"></div>
+
+    <!-- Auth Pages Container -->
+    <div id="auth-container" class="hidden">
+        <!-- Sign In Page -->
+        <div id="signin-page" class="auth-page min-h-screen flex items-center justify-center p-4 hidden">
+            <div class="w-full max-w-md bg-white dark:bg-dark-800 rounded-xl shadow-xl overflow-hidden card-hover transition-slow">
+                <div class="bg-gradient-to-r from-primary-500 to-secondary-500 p-6 text-center">
+                    <div class="flex justify-center mb-4">
+                        <div class="bg-white/20 backdrop-blur-sm rounded-full p-4">
+                            <i class="fas fa-user-graduate text-4xl text-white float-animation"></i>
+                        </div>
+                    </div>
+                    <h1 class="text-2xl font-bold text-white">Welcome to EduTrack</h1>
+                    <p class="text-primary-100 mt-1">Smart attendance management system</p>
+                </div>
+                
+                <div class="p-6 sm:p-8 space-y-6">
+                    <form id="signin-form" class="space-y-4">
+                        <div id="signin-error" class="hidden bg-red-100 dark:bg-red-900/50 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-200 px-4 py-3 rounded-lg">
+                            <div class="flex items-center">
+                                <i class="fas fa-exclamation-circle mr-2"></i>
+                                <span id="signin-error-text"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-1">
+                            <label for="signin-email" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Email</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-envelope text-gray-400"></i>
+                                </div>
+                                <input type="email" id="signin-email" class="input-focus w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-dark-700 focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="your@email.com" required autocomplete="email">
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-1">
+                            <label for="signin-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-lock text-gray-400"></i>
+                                </div>
+                                <input type="password" id="signin-password" class="input-focus w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-dark-700 focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="••••••••" required autocomplete="current-password">
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <input id="remember-me" type="checkbox" class="custom-checkbox h-4 w-4 rounded">
+                                <label for="remember-me" class="ml-2 block text-sm text-gray-700 dark:text-gray-300">Remember me</label>
+                            </div>
+                            <button type="button" id="forgot-password" class="text-sm text-primary-600 dark:text-primary-400 hover:underline">Forgot password?</button>
+                        </div>
+                        
+                        <button type="submit" class="gradient-btn w-full px-4 py-2 text-white rounded-lg font-medium flex items-center justify-center btn-hover">
+                            <span>Sign In</span>
+                            <i class="fas fa-arrow-right ml-2"></i>
+                        </button>
+                    </form>
+                    
+                    <div class="relative">
+                        <div class="absolute inset-0 flex items-center">
+                            <div class="w-full border-t border-gray-300 dark:border-gray-600"></div>
+                        </div>
+                        <div class="relative flex justify-center text-sm">
+                            <span class="px-2 bg-white dark:bg-dark-800 text-gray-500">Or continue with</span>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg font-medium flex items-center justify-center btn-hover">
+                            <i class="fab fa-google text-red-500 mr-2"></i>
+                            <span>Google</span>
+                        </button>
+                        <button type="button" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg font-medium flex items-center justify-center btn-hover">
+                            <i class="fab fa-microsoft text-blue-500 mr-2"></i>
+                            <span>Microsoft</span>
+                        </button>
+                    </div>
+                    
+                    <p class="text-center text-sm text-gray-600 dark:text-gray-400">
+                        Don't have an account? 
+                        <button type="button" id="goto-signup" class="font-medium text-primary-600 dark:text-primary-400 hover:underline">Sign up</button>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sign Up Page -->
+        <div id="signup-page" class="auth-page min-h-screen flex items-center justify-center p-4 hidden">
+            <div class="w-full max-w-md bg-white dark:bg-dark-800 rounded-xl shadow-xl overflow-hidden card-hover transition-slow">
+                <div class="bg-gradient-to-r from-secondary-500 to-primary-500 p-6 text-center">
+                    <div class="flex justify-center mb-4">
+                        <div class="bg-white/20 backdrop-blur-sm rounded-full p-4">
+                            <i class="fas fa-user-plus text-4xl text-white float-animation"></i>
+                        </div>
+                    </div>
+                    <h1 class="text-2xl font-bold text-white">Create Your Account</h1>
+                    <p class="text-primary-100 mt-1">Join EduTrack today</p>
+                </div>
+                
+                <div class="p-6 sm:p-8 space-y-6">
+                    <form id="signup-form" class="space-y-4">
+                        <div id="signup-error" class="hidden bg-red-100 dark:bg-red-900/50 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-200 px-4 py-3 rounded-lg">
+                            <div class="flex items-center">
+                                <i class="fas fa-exclamation-circle mr-2"></i>
+                                <span id="signup-error-text"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-1">
+                                <label for="signup-name" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Full Name</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <i class="fas fa-user text-gray-400"></i>
+                                    </div>
+                                    <input type="text" id="signup-name" class="input-focus w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-dark-700 focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="John Doe" required autocomplete="name">
+                                </div>
+                            </div>
+                            
+                            <div class="space-y-1">
+                                <label for="signup-department" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Department</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <i class="fas fa-building text-gray-400"></i>
+                                    </div>
+                                    <input type="text" id="signup-department" class="input-focus w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-dark-700 focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="Computer Science" required>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-1">
+                            <label for="signup-school-level" class="block text-sm font-medium text-gray-700 dark:text-gray-300">School Level / Year</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-graduation-cap text-gray-400"></i>
+                                </div>
+                                <input type="text" id="signup-school-level" class="input-focus w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-dark-700 focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="e.g., Faculty, 3rd Year" required>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-1">
+                            <label for="signup-email" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Email</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-envelope text-gray-400"></i>
+                                </div>
+                                <input type="email" id="signup-email" class="input-focus w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-dark-700 focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="your@email.com" required autocomplete="email">
+                            </div>
+                            <div id="signup-email-error" class="error-message hidden"></div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-1">
+                                <label for="signup-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <i class="fas fa-lock text-gray-400"></i>
+                                    </div>
+                                    <input type="password" id="signup-password" class="input-focus w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-dark-700 focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="••••••••" required autocomplete="new-password">
+                                </div>
+                                <div id="signup-password-error" class="error-message hidden"></div>
+                            </div>
+                            
+                            <div class="space-y-1">
+                                <label for="signup-confirm-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Confirm Password</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <i class="fas fa-lock text-gray-400"></i>
+                                    </div>
+                                    <input type="password" id="signup-confirm-password" class="input-focus w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-dark-700 focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="••••••••" required autocomplete="new-password">
+                                </div>
+                                <div id="signup-confirm-password-error" class="error-message hidden"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center">
+                            <input id="terms-checkbox" type="checkbox" class="custom-checkbox h-4 w-4 rounded">
+                            <label for="terms-checkbox" class="ml-2 block text-sm text-gray-700 dark:text-gray-300">
+                                I agree to the <a href="#" class="text-primary-600 dark:text-primary-400 hover:underline">Terms of Service</a> and <a href="#" class="text-primary-600 dark:text-primary-400 hover:underline">Privacy Policy</a>
+                            </label>
+                        </div>
+                        
+                        <button type="submit" class="gradient-btn w-full px-4 py-2 text-white rounded-lg font-medium flex items-center justify-center btn-hover">
+                            <span>Create Account</span>
+                            <i class="fas fa-user-plus ml-2"></i>
+                        </button>
+                    </form>
+                    
+                    <div class="relative">
+                        <div class="absolute inset-0 flex items-center">
+                            <div class="w-full border-t border-gray-300 dark:border-gray-600"></div>
+                        </div>
+                        <div class="relative flex justify-center text-sm">
+                            <span class="px-2 bg-white dark:bg-dark-800 text-gray-500">Or sign up with</span>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg font-medium flex items-center justify-center btn-hover">
+                            <i class="fab fa-google text-red-500 mr-2"></i>
+                            <span>Google</span>
+                        </button>
+                        <button type="button" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg font-medium flex items-center justify-center btn-hover">
+                            <i class="fab fa-microsoft text-blue-500 mr-2"></i>
+                            <span>Microsoft</span>
+                        </button>
+                    </div>
+                    
+                    <p class="text-center text-sm text-gray-600 dark:text-gray-400">
+                        Already have an account? 
+                        <button type="button" id="goto-signin" class="font-medium text-primary-600 dark:text-primary-400 hover:underline">Sign in</button>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="app-container" class="min-h-screen flex flex-col hidden">
+        <!-- Header -->
+        <header class="bg-white dark:bg-dark-800 shadow-sm sticky top-0 z-40">
+            <div class="container mx-auto px-4 py-3">
+                <div class="flex items-center justify-between">
+                    <!-- Logo and mobile menu button -->
+                    <div class="flex items-center space-x-4">
+                        <button id="mobile-menu-toggle" class="md:hidden p-2 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-dark-700 focus:outline-none focus:ring-2 focus:ring-primary-500" aria-controls="mobile-sidebar" aria-expanded="false">
+                            <i class="fas fa-bars text-xl"></i>
+                            <span class="sr-only">Open menu</span>
+                        </button>
+                        
+                        <div class="flex items-center">
+                            <div class="bg-primary-500 text-white p-2 rounded-lg">
+                                <i class="fas fa-user-graduate text-xl"></i>
+                            </div>
+                            <h1 class="ml-2 text-xl font-bold gradient-text">EduTrack</h1>
+                        </div>
+                    </div>
+                    
+                    <!-- Desktop navigation -->
+                    <nav id="desktop-sidebar-nav" class="hidden md:flex items-center space-x-1">
+                        <!-- Desktop nav items will be rendered here by JS -->
+                    </nav>
+                    
+                    <!-- User controls -->
+                    <div class="flex items-center space-x-3">
+                        <button id="dark-mode-toggle" class="p-2 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-dark-700 focus:outline-none focus:ring-2 focus:ring-primary-500" title="Toggle theme">
+                            <i class="fas fa-moon dark:hidden"></i>
+                            <i class="fas fa-sun hidden dark:block"></i>
+                            <span class="sr-only">Toggle theme</span>
+                        </button>
+                        
+                        <div class="relative">
+                            <button id="user-menu-button" class="flex items-center space-x-2 focus:outline-none" aria-haspopup="true" aria-expanded="false">
+                                <div class="avatar">
+                                    <span id="user-avatar">U</span> <!-- Will be updated -->
+                                </div>
+                                <span id="user-display-name" class="hidden md:inline font-medium text-sm">User</span>
+                                <i class="fas fa-chevron-down text-xs text-gray-500 dark:text-gray-400"></i>
+                            </button>
+                            
+                            <div id="user-menu-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white dark:bg-dark-700 rounded-md shadow-lg py-1 z-50 border border-gray-200 dark:border-dark-600" role="menu" aria-orientation="vertical" aria-labelledby="user-menu-button">
+                                <div class="px-4 py-3 border-b border-gray-200 dark:border-dark-600">
+                                    <p class="text-sm font-medium text-gray-900 dark:text-white">Signed in as</p>
+                                    <p id="user-email-dropdown" class="text-sm text-gray-500 dark:text-gray-400 truncate">user@example.com</p>
+                                </div>
+                                <button id="profile-menu-btn" class="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-dark-600 flex items-center" role="menuitem">
+                                    <i class="fas fa-user-circle mr-2"></i>
+                                    <span>Profile</span>
+                                </button>
+                                <button id="logout-btn" class="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 flex items-center" role="menuitem">
+                                    <i class="fas fa-sign-out-alt mr-2"></i>
+                                    <span>Logout</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Mobile Sidebar -->
+        <div id="mobile-sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden md:hidden"></div>
+        <div id="mobile-sidebar" class="fixed inset-y-0 left-0 w-64 bg-white dark:bg-dark-800 shadow-xl transform -translate-x-full z-50 md:hidden overflow-y-auto transition-transform duration-300" aria-hidden="true">
+            <div class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-dark-700">
+                <div class="flex items-center">
+                    <div class="bg-primary-500 text-white p-2 rounded-lg">
+                        <i class="fas fa-user-graduate text-xl"></i>
+                    </div>
+                    <h2 class="ml-2 text-xl font-bold gradient-text">EduTrack</h2>
+                </div>
+                <button id="close-mobile-menu" class="p-2 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-dark-700">
+                    <i class="fas fa-times"></i>
+                    <span class="sr-only">Close menu</span>
+                </button>
+            </div>
+            
+            <nav class="p-4">
+                <ul id="mobile-sidebar-nav" class="space-y-1">
+                    <!-- Mobile nav items will be rendered here by JS -->
+                </ul>
+            </nav>
+            
+            <div class="p-4 border-t border-gray-200 dark:border-dark-700">
+                <div class="flex items-center space-x-3">
+                    <div class="avatar">
+                        <span id="mobile-user-avatar">U</span>
+                    </div>
+                    <div>
+                        <p id="mobile-user-name" class="text-sm font-medium">User Name</p>
+                        <p id="mobile-user-email" class="text-xs text-gray-500 dark:text-gray-400 truncate">user@example.com</p>
+                    </div>
+                </div>
+                
+                <div class="mt-4 space-y-1">
+                    <button id="mobile-profile-btn" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-dark-700 flex items-center">
+                        <i class="fas fa-user-cog mr-2"></i> <!-- Changed icon to cog for consistency -->
+                        <span>Profile</span>
+                    </button>
+                    <button id="mobile-logout-btn" class="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 flex items-center">
+                        <i class="fas fa-sign-out-alt mr-2"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="flex-1 bg-gray-50 dark:bg-dark-900">
+            <div class="container mx-auto px-4 py-6">
+                <!-- Dashboard Content -->
+                <div id="dashboard-content" class="content-area space-y-6">
+                    <!-- Welcome Banner -->
+                    <div class="bg-gradient-to-r from-primary-500 to-secondary-500 rounded-xl shadow-md overflow-hidden">
+                        <div class="p-6 md:p-8 flex flex-col md:flex-row items-center justify-between">
+                            <div class="text-white mb-4 md:mb-0">
+                                <h2 class="text-2xl font-bold">Welcome back, <span id="welcome-name">User</span>!</h2>
+                                <p class="mt-1 opacity-90">Here's what's happening with your classes today.</p>
+                            </div>
+                            <div class="bg-white/20 backdrop-blur-sm rounded-lg p-4 text-center">
+                                <p class="text-white text-sm">Today is</p>
+                                <p id="current-date" class="text-white font-bold text-xl">Loading date...</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white dark:bg-dark-800 rounded-xl shadow-sm card-hover p-5">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Courses</p>
+                                    <h3 class="text-2xl font-bold mt-1" id="total-courses">0</h3>
+                                </div>
+                                <div class="bg-primary-100 dark:bg-primary-900/30 p-3 rounded-full">
+                                    <i class="fas fa-book text-primary-600 dark:text-primary-400 text-xl"></i>
+                                </div>
+                            </div>
+                           <!-- Stats trends removed as they were static -->
+                        </div>
+                        
+                        <div class="bg-white dark:bg-dark-800 rounded-xl shadow-sm card-hover p-5">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Students</p>
+                                    <h3 class="text-2xl font-bold mt-1" id="total-students">0</h3>
+                                </div>
+                                <div class="bg-green-100 dark:bg-green-900/30 p-3 rounded-full">
+                                    <i class="fas fa-users text-green-600 dark:text-green-400 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white dark:bg-dark-800 rounded-xl shadow-sm card-hover p-5">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Today's Sessions</p>
+                                    <h3 class="text-2xl font-bold mt-1" id="today-attendance-count">0</h3>
+                                </div>
+                                <div class="bg-purple-100 dark:bg-purple-900/30 p-3 rounded-full">
+                                    <i class="fas fa-clipboard-check text-purple-600 dark:text-purple-400 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white dark:bg-dark-800 rounded-xl shadow-sm card-hover p-5">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Records</p>
+                                    <h3 class="text-2xl font-bold mt-1" id="total-attendance-records">0</h3>
+                                </div>
+                                <div class="bg-yellow-100 dark:bg-yellow-900/30 p-3 rounded-full">
+                                    <i class="fas fa-history text-yellow-600 dark:text-yellow-400 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Recent Activity Section -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Recent Attendance -->
+                        <div class="bg-white dark:bg-dark-800 rounded-xl shadow-sm card-hover overflow-hidden">
+                            <div class="p-5 border-b border-gray-200 dark:border-dark-700 flex justify-between items-center">
+                                <h3 class="font-bold text-lg">Recent Attendance</h3>
+                                <button class="text-primary-600 dark:text-primary-400 text-sm font-medium hover:underline view-all-attendance">View All</button>
+                            </div>
+                            <div class="p-5">
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full divide-y divide-gray-200 dark:divide-dark-700 responsive-table">
+                                        <thead class="bg-gray-50 dark:bg-dark-700">
+                                            <tr>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Course</th>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Date</th>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Present</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="bg-white dark:bg-dark-800 divide-y divide-gray-200 dark:divide-dark-700" id="recent-attendance">
+                                            <!-- Empty state or rows rendered by JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Upcoming Classes -->
+                        <div class="bg-white dark:bg-dark-800 rounded-xl shadow-sm card-hover overflow-hidden">
+                            <div class="p-5 border-b border-gray-200 dark:border-dark-700">
+                                <h3 class="font-bold text-lg">Upcoming Classes (Next 7 Days)</h3>
+                            </div>
+                            <div class="p-5">
+                                <div id="upcoming-classes" class="space-y-4">
+                                   <!-- Empty state or items rendered by JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="bg-white dark:bg-dark-800 rounded-xl shadow-sm card-hover p-5">
+                        <h3 class="font-bold text-lg mb-4">Quick Actions</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <button id="dashboard-take-attendance-btn" class="bg-primary-50 dark:bg-dark-700 hover:bg-primary-100 dark:hover:bg-dark-600 border border-primary-100 dark:border-dark-600 rounded-lg p-4 flex items-center justify-center flex-col transition-colors">
+                                <div class="bg-primary-100 dark:bg-primary-900/30 p-3 rounded-full mb-2">
+                                    <i class="fas fa-clipboard-check text-primary-600 dark:text-primary-400 text-xl"></i>
+                                </div>
+                                <span class="font-medium text-sm">Take Attendance</span>
+                            </button>
+                            
+                            <button id="dashboard-add-course-btn" class="bg-purple-50 dark:bg-dark-700 hover:bg-purple-100 dark:hover:bg-dark-600 border border-purple-100 dark:border-dark-600 rounded-lg p-4 flex items-center justify-center flex-col transition-colors">
+                                <div class="bg-purple-100 dark:bg-purple-900/30 p-3 rounded-full mb-2">
+                                    <i class="fas fa-plus text-purple-600 dark:text-purple-400 text-xl"></i>
+                                </div>
+                                <span class="font-medium text-sm">Add Course</span>
+                            </button>
+                            
+                            <button id="dashboard-add-student-btn" class="bg-green-50 dark:bg-dark-700 hover:bg-green-100 dark:hover:bg-dark-600 border border-green-100 dark:border-dark-600 rounded-lg p-4 flex items-center justify-center flex-col transition-colors">
+                                <div class="bg-green-100 dark:bg-green-900/30 p-3 rounded-full mb-2">
+                                    <i class="fas fa-user-plus text-green-600 dark:text-green-400 text-xl"></i>
+                                </div>
+                                <span class="font-medium text-sm">Add Student</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Courses Content -->
+                <div id="courses-content" class="content-area hidden space-y-6">
+                    <div class="bg-white dark:bg-dark-800 rounded-xl shadow-sm card-hover overflow-hidden">
+                        <div class="p-5 border-b border-gray-200 dark:border-dark-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div>
+                                <h2 class="font-bold text-xl">Course Management</h2>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage all your courses in one place</p>
+                            </div>
+                            <button id="courses-add-course-btn" class="gradient-btn px-4 py-2 text-white rounded-lg font-medium flex items-center justify-center btn-hover">
+                                <i class="fas fa-plus mr-2"></i>
+                                <span>Add Course</span>
+                            </button>
+                        </div>
+                        
+                        <div class="p-5">
+                            <!-- Filters can be added here if needed by JS -->
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200 dark:divide-dark-700 responsive-table">
+                                    <thead class="bg-gray-50 dark:bg-dark-700">
+                                        <tr>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Code</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Name</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Semester</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Students</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Schedule</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white dark:bg-dark-800 divide-y divide-gray-200 dark:divide-dark-700" id="courses-table-body">
+                                        <!-- Empty/populated state is JS rendered -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            <!-- Pagination can be added here if needed -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Students Content -->
+                <div id="students-content" class="content-area hidden space-y-6">
+                    <div class="bg-white dark:bg-dark-800 rounded-xl shadow-sm card-hover overflow-hidden">
+                        <div class="p-5 border-b border-gray-200 dark:border-dark-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div>
+                                <h2 class="font-bold text-xl">Student Management</h2>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage all enrolled students</p>
+                            </div>
+                            
+                            <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                                <button id="students-import-students-btn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium flex items-center justify-center btn-hover">
+                                    <i class="fas fa-file-import mr-2"></i>
+                                    <span>Import CSV</span>
+                                </button>
+                                <button id="students-add-student-btn" class="gradient-btn px-4 py-2 text-white rounded-lg font-medium flex items-center justify-center btn-hover">
+                                    <i class="fas fa-plus mr-2"></i>
+                                    <span>Add Student</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="p-5">
+                            <!-- Filters can be added here -->
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200 dark:divide-dark-700 responsive-table">
+                                    <thead class="bg-gray-50 dark:bg-dark-700">
+                                        <tr>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Student ID</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Name</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Email</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Courses Enrolled</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white dark:bg-dark-800 divide-y divide-gray-200 dark:divide-dark-700" id="students-table-body">
+                                        <!-- Empty/populated state is JS rendered -->
+                                    </tbody>
+                                </table>
+                            </div>
+                           <!-- Pagination can be added here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Attendance Content -->
+                <div id="attendance-content" class="content-area hidden space-y-6">
+                    <div class="bg-white dark:bg-dark-800 rounded-xl shadow-sm card-hover overflow-hidden">
+                        <div class="p-5 border-b border-gray-200 dark:border-dark-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                           <div>
+                                <h2 class="font-bold text-xl">Attendance Tracking</h2>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Record and view attendance</p>
+                           </div>
+                            <button id="attendance-take-attendance-btn" class="gradient-btn px-4 py-2 text-white rounded-lg font-medium flex items-center justify-center btn-hover">
+                                <i class="fas fa-calendar-plus mr-2"></i>
+                                <span>Take Attendance</span>
+                            </button>
+                        </div>
+                        <div class="p-5">
+                            <!-- Filters can be added here -->
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200 dark:divide-dark-700 responsive-table">
+                                    <thead class="bg-gray-50 dark:bg-dark-700">
+                                        <tr>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Date</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Course</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Present</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Absent</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white dark:bg-dark-800 divide-y divide-gray-200 dark:divide-dark-700" id="attendance-table-body">
+                                       <!-- Empty/populated state is JS rendered -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            <!-- Pagination can be added here -->
+                        </div>
+                    </div>
+                </div>
+
+                 <!-- Reports Content -->
+                <div id="reports-content" class="content-area hidden space-y-6">
+                    <div class="bg-white dark:bg-dark-800 rounded-xl shadow-sm card-hover p-6">
+                        <h2 class="font-bold text-xl mb-1">Generate Reports</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">Analyze attendance data for courses and students.</p>
+
+                        <!-- Course/Semester Report Form -->
+                        <form id="semester-report-form" class="mb-8 p-4 border border-gray-200 dark:border-dark-700 rounded-lg">
+                            <h3 class="font-semibold text-lg mb-3">Course Attendance Report</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                                <div>
+                                    <label for="report-course" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Course <span class="text-red-500">*</span></label>
+                                    <select id="report-course" name="course" class="input-focus mt-1 block w-full pl-3 pr-10 py-2 border border-gray-300 dark:border-dark-600 bg-white dark:bg-dark-700 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm" required>
+                                        <option value="" disabled selected>Select a course...</option>
+                                        <!-- Options populated by JS -->
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="report-semester" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Semester (Optional)</label>
+                                    <select id="report-semester" name="semester" class="input-focus mt-1 block w-full pl-3 pr-10 py-2 border border-gray-300 dark:border-dark-600 bg-white dark:bg-dark-700 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                                        <option value="">All Semesters</option>
+                                        <!-- Options populated by JS -->
+                                    </select>
+                                </div>
+                                <button type="submit" class="gradient-btn text-white px-4 py-2 rounded-lg font-medium h-10 flex items-center justify-center btn-hover">
+                                    <i class="fas fa-file-alt mr-2"></i> Generate Course Report
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Student Report Form -->
+                        <form id="student-report-form" class="p-4 border border-gray-200 dark:border-dark-700 rounded-lg">
+                            <h3 class="font-semibold text-lg mb-3">Individual Student Report</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                                <div>
+                                    <label for="report-student" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Student <span class="text-red-500">*</span></label>
+                                    <select id="report-student" name="student" class="input-focus mt-1 block w-full pl-3 pr-10 py-2 border border-gray-300 dark:border-dark-600 bg-white dark:bg-dark-700 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm" required>
+                                        <option value="" disabled selected>Select a student...</option>
+                                        <!-- Options populated by JS -->
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="report-student-course" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Filter by Course (Optional)</label>
+                                    <select id="report-student-course" name="course_filter" class="input-focus mt-1 block w-full pl-3 pr-10 py-2 border border-gray-300 dark:border-dark-600 bg-white dark:bg-dark-700 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                                        <option value="">All Courses</option>
+                                        <!-- Options populated by JS -->
+                                    </select>
+                                </div>
+                                <button type="submit" class="gradient-btn text-white px-4 py-2 rounded-lg font-medium h-10 flex items-center justify-center btn-hover">
+                                    <i class="fas fa-user-chart mr-2"></i> Generate Student Report
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Report Results Area -->
+                        <div id="report-results" class="mt-8 hidden">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 id="report-title" class="font-bold text-lg">Report Results</h3>
+                                <button id="export-report" class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg text-sm font-medium flex items-center btn-hover hidden">
+                                    <i class="fas fa-file-csv mr-2"></i> Export CSV
+                                </button>
+                            </div>
+                            <div id="report-no-results" class="text-center py-6 text-gray-500 dark:text-gray-400 hidden">
+                                <!-- Message set by JS -->
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200 dark:divide-dark-700 responsive-table">
+                                    <thead id="report-table-head" class="bg-gray-50 dark:bg-dark-700">
+                                        <!-- Headers populated by JS -->
+                                    </thead>
+                                    <tbody id="report-table-body" class="bg-white dark:bg-dark-800 divide-y divide-gray-200 dark:divide-dark-700">
+                                        <!-- Rows populated by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                 <!-- Archives Content -->
+                <div id="archives-content" class="content-area hidden space-y-6">
+                     <div class="bg-white dark:bg-dark-800 rounded-xl shadow-sm card-hover overflow-hidden">
+                        <div class="p-5 border-b border-gray-200 dark:border-dark-700">
+                            <h2 class="font-bold text-xl">Archived Records</h2>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">View past attendance records.</p>
+                        </div>
+                        <div class="p-5">
+                            <form id="archive-filter-form" class="mb-6 p-4 border border-gray-200 dark:border-dark-600 rounded-lg bg-gray-50 dark:bg-dark-700">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                                    <div>
+                                        <label for="archive-year" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Year</label>
+                                        <select id="archive-year" class="input-focus mt-1 block w-full pl-3 pr-10 py-2 border-gray-300 dark:border-dark-600 bg-white dark:bg-dark-800 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                                            <option value="">All Years</option>
+                                            <!-- Options populated by JS -->
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="archive-semester" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Semester</label>
+                                        <select id="archive-semester" class="input-focus mt-1 block w-full pl-3 pr-10 py-2 border-gray-300 dark:border-dark-600 bg-white dark:bg-dark-800 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                                            <option value="">All Semesters</option>
+                                            <!-- Options populated by JS -->
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="archive-course" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Course</label>
+                                        <select id="archive-course" class="input-focus mt-1 block w-full pl-3 pr-10 py-2 border-gray-300 dark:border-dark-600 bg-white dark:bg-dark-800 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                                            <option value="">All Courses</option>
+                                            <!-- Options populated by JS -->
+                                        </select>
+                                    </div>
+                                    <div class="flex space-x-2">
+                                        <button type="submit" class="gradient-btn text-white px-4 py-2 rounded-lg font-medium h-10 flex items-center justify-center btn-hover w-full">
+                                            <i class="fas fa-filter mr-2"></i> Filter
+                                        </button>
+                                        <button type="button" id="reset-archive-filter" class="bg-gray-200 dark:bg-dark-600 hover:bg-gray-300 dark:hover:bg-dark-500 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium h-10 flex items-center justify-center btn-hover w-auto">
+                                            <i class="fas fa-undo"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200 dark:divide-dark-700 responsive-table">
+                                    <thead class="bg-gray-50 dark:bg-dark-700">
+                                        <tr>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Date</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Course</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Semester</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Present</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Absent</th>
+                                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white dark:bg-dark-800 divide-y divide-gray-200 dark:divide-dark-700" id="archive-table-body">
+                                        <!-- Empty/populated state is JS rendered -->
+                                    </tbody>
+                                </table>
+                            </div>
+                             <!-- Pagination can be added here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Profile Content -->
+                <div id="profile-content" class="content-area hidden space-y-6">
+                    <div class="bg-white dark:bg-dark-800 rounded-xl shadow-sm card-hover p-6">
+                        <h2 class="font-bold text-xl mb-6">User Profile</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="md:col-span-1 text-center">
+                                <div class="avatar inline-flex items-center justify-center w-24 h-24 text-4xl mb-4">
+                                    <span id="profile-page-avatar">U</span>
+                                </div>
+                                <h3 id="profile-name" class="text-xl font-semibold">User Name</h3>
+                                <p id="profile-email" class="text-sm text-gray-500 dark:text-gray-400">user@example.com</p>
+                            </div>
+                            <div class="md:col-span-2 space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Department</label>
+                                    <p id="profile-department" class="mt-1 text-lg text-gray-900 dark:text-gray-100">N/A</p>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">School Level / Year</label>
+                                    <p id="profile-school-level" class="mt-1 text-lg text-gray-900 dark:text-gray-100">N/A</p>
+                                </div>
+                                <div class="pt-4">
+                                     <button id="profile-logout-btn" class="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium flex items-center justify-center btn-hover">
+                                        <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div> <!-- End container -->
+        </main>
+
+        <!-- Modals -->
+        <!-- Add Course Modal -->
+        <div id="add-course-modal" class="modal fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50 hidden" aria-labelledby="course-modal-title" role="dialog" aria-modal="true">
+            <div class="bg-white dark:bg-dark-800 rounded-lg shadow-xl overflow-hidden max-w-lg w-full transform transition-all"> <!-- Removed modal-enter/exit from here -->
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 id="course-modal-title" class="text-lg font-medium leading-6 text-gray-900 dark:text-white">Add New Course</h3>
+                        <button type="button" data-close-modal="add-course-modal" class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                            <span class="sr-only">Close</span> <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <form id="add-course-form" class="space-y-4">
+                        <input type="hidden" id="course-edit-id">
+                        <div>
+                            <label for="course-code" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Course Code <span class="text-red-500">*</span></label>
+                            <input type="text" id="course-code" class="input-focus mt-1 block w-full border border-gray-300 dark:border-dark-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm" required>
+                        </div>
+                        <div>
+                            <label for="course-name" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Course Name <span class="text-red-500">*</span></label>
+                            <input type="text" id="course-name" class="input-focus mt-1 block w-full border border-gray-300 dark:border-dark-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm" required>
+                        </div>
+                        <div>
+                            <label for="course-semester" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Semester <span class="text-red-500">*</span></label>
+                            <select id="course-semester" class="input-focus mt-1 block w-full border border-gray-300 dark:border-dark-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm" required>
+                                <!-- Options populated by JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label for="course-schedule" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Schedule (e.g., Mon 10:00-12:00, Wed 14:00-16:00)</label>
+                            <input type="text" id="course-schedule" class="input-focus mt-1 block w-full border border-gray-300 dark:border-dark-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        </div>
+                        <div class="pt-2 flex justify-end space-x-3">
+                            <button type="button" data-close-modal="add-course-modal" class="bg-gray-200 dark:bg-dark-600 hover:bg-gray-300 dark:hover:bg-dark-500 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium btn-hover">Cancel</button>
+                            <button type="submit" class="gradient-btn text-white px-4 py-2 rounded-lg font-medium btn-hover">Save Course</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Student Modal -->
+        <div id="add-student-modal" class="modal fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50 hidden" aria-labelledby="student-modal-title" role="dialog" aria-modal="true">
+            <div class="bg-white dark:bg-dark-800 rounded-lg shadow-xl overflow-hidden max-w-lg w-full transform transition-all">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 id="student-modal-title" class="text-lg font-medium leading-6 text-gray-900 dark:text-white">Add New Student</h3>
+                        <button type="button" data-close-modal="add-student-modal" class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                             <span class="sr-only">Close</span> <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <form id="add-student-form" class="space-y-4">
+                        <input type="hidden" id="student-edit-id">
+                        <div>
+                            <label for="student-id" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Student ID (e.g., S1001) <span class="text-red-500">*</span></label>
+                            <input type="text" id="student-id" class="input-focus mt-1 block w-full border border-gray-300 dark:border-dark-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm" required>
+                        </div>
+                        <div>
+                            <label for="student-name" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Full Name <span class="text-red-500">*</span></label>
+                            <input type="text" id="student-name" class="input-focus mt-1 block w-full border border-gray-300 dark:border-dark-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm" required>
+                        </div>
+                        <div>
+                            <label for="student-email" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Email <span class="text-red-500">*</span></label>
+                            <input type="email" id="student-email" class="input-focus mt-1 block w-full border border-gray-300 dark:border-dark-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm" required>
+                        </div>
+                        <div>
+                            <label for="student-phone" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Phone Number (Optional)</label>
+                            <input type="tel" id="student-phone" class="input-focus mt-1 block w-full border border-gray-300 dark:border-dark-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        </div>
+                        <div class="pt-2 flex justify-end space-x-3">
+                            <button type="button" data-close-modal="add-student-modal" class="bg-gray-200 dark:bg-dark-600 hover:bg-gray-300 dark:hover:bg-dark-500 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium btn-hover">Cancel</button>
+                            <button type="submit" class="gradient-btn text-white px-4 py-2 rounded-lg font-medium btn-hover">Save Student</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Import Students Modal -->
+        <div id="import-students-modal" class="modal fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50 hidden" aria-labelledby="import-students-title" role="dialog" aria-modal="true">
+            <div class="bg-white dark:bg-dark-800 rounded-lg shadow-xl overflow-hidden max-w-lg w-full transform transition-all">
+                 <div class="p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 id="import-students-title" class="text-lg font-medium leading-6 text-gray-900 dark:text-white">Import Students from CSV</h3>
+                        <button type="button" data-close-modal="import-students-modal" class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                             <span class="sr-only">Close</span> <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <form id="import-students-form" class="space-y-4">
+                        <p class="text-sm text-gray-600 dark:text-gray-400">Upload a CSV file. Required columns: `Student ID`, `Full Name`. Optional: `Email`, `Phone Number`.</p>
+                        <div id="dropzone" class="dropzone p-6 text-center rounded-lg cursor-pointer hover:border-primary-500 dark:hover:border-primary-400">
+                            <input type="file" id="csv-file" class="sr-only" accept=".csv, text/csv, application/vnd.ms-excel">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 dark:text-gray-500 mb-2"></i>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">Drag & drop CSV file here, or <span class="font-medium text-primary-600 dark:text-primary-400">click to select</span>.</p>
+                        </div>
+                        <div id="file-info" class="hidden mt-2 p-3 bg-gray-100 dark:bg-dark-700 rounded-md text-sm">
+                            Selected file: <span id="file-name" class="font-medium"></span> <span id="file-size"></span>
+                            <button type="button" id="remove-file" class="ml-2 text-red-500 hover:text-red-700 text-xs">&times; Remove</button>
+                        </div>
+                        <div class="pt-2 flex justify-end space-x-3">
+                            <button type="button" data-close-modal="import-students-modal" class="bg-gray-200 dark:bg-dark-600 hover:bg-gray-300 dark:hover:bg-dark-500 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium btn-hover">Cancel</button>
+                            <button type="submit" id="submit-import-students" class="gradient-btn text-white px-4 py-2 rounded-lg font-medium btn-hover" disabled>Import Students</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+                <!-- Take Attendance Modal -->
+        <div id="take-attendance-modal" class="modal fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-0 md:p-4 z-50 hidden" aria-labelledby="take-attendance-title" role="dialog" aria-modal="true">
+            <div class="bg-white dark:bg-dark-800 shadow-xl overflow-hidden w-full h-full rounded-none md:w-full md:max-w-2xl md:h-auto md:rounded-lg transform transition-all">
+                 <div class="p-4 md:p-6 flex flex-col h-full">
+                    <div class="flex justify-between items-center mb-4 flex-shrink-0">
+                        <h3 id="take-attendance-title" class="text-lg font-medium leading-6 text-gray-900 dark:text-white">Take Attendance</h3>
+                         <button type="button" data-close-modal="take-attendance-modal" class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                             <span class="sr-only">Close</span> <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <form id="take-attendance-form" class="space-y-4 flex flex-col flex-grow overflow-hidden">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-shrink-0">
+                            <div>
+                                <label for="attendance-course" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Course <span class="text-red-500">*</span></label>
+                                <select id="attendance-course" class="input-focus mt-1 block w-full border border-gray-300 dark:border-dark-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm" required>
+                                    <option value="" disabled selected>Select a course...</option>
+                                    <!-- Options populated by JS -->
+                                </select>
+                            </div>
+                            <div>
+                                <label for="attendance-date" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Date <span class="text-red-500">*</span></label>
+                                <input type="date" id="attendance-date" class="input-focus mt-1 block w-full border border-gray-300 dark:border-dark-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm" required>
+                            </div>
+                        </div>
+                        
+                        <div class="border border-gray-200 dark:border-dark-600 rounded-md flex flex-col flex-grow overflow-hidden"> 
+                            <div class="p-3 bg-gray-50 dark:bg-dark-700 flex justify-between items-center flex-shrink-0">
+                                <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Students (<span id="student-count">0</span>)</h4>
+                                <div class="space-x-2">
+                                    <button type="button" id="select-all" class="text-xs text-primary-600 dark:text-primary-400 hover:underline disabled:opacity-50 disabled:cursor-not-allowed" disabled>Select All</button>
+                                    <button type="button" id="deselect-all" class="text-xs text-primary-600 dark:text-primary-400 hover:underline disabled:opacity-50 disabled:cursor-not-allowed" disabled>Deselect All</button>
+                                </div>
+                            </div>
+                            <div class="h-full overflow-y-auto">
+                                <table class="min-w-full responsive-table">
+                                    <thead class="bg-gray-100 dark:bg-dark-600 sticky top-0 z-10">
+                                        <tr>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400">Present</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400">Student ID</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400">Name</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="attendance-students-list" class="divide-y divide-gray-200 dark:divide-dark-700">
+                                        <tr><td colspan="3" data-label="Status" class="text-center py-4 text-gray-500 dark:text-gray-400">Select a course to see students.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                         <div class="pt-2 flex justify-end space-x-3 flex-shrink-0">
+                            <button type="button" data-close-modal="take-attendance-modal" class="bg-gray-200 dark:bg-dark-600 hover:bg-gray-300 dark:hover:bg-dark-500 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium btn-hover">Cancel</button>
+                            <button type="submit" id="save-attendance-btn" class="gradient-btn text-white px-4 py-2 rounded-lg font-medium btn-hover disabled:opacity-50" disabled>Save Attendance</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- View Details Modal -->
+        <div id="view-modal" class="modal fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50 hidden" aria-labelledby="view-modal-title" role="dialog" aria-modal="true">
+            <div class="bg-white dark:bg-dark-800 rounded-lg shadow-xl overflow-hidden max-w-xl w-full transform transition-all">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 id="view-modal-title" class="text-lg font-medium leading-6 text-gray-900 dark:text-white">Details</h3>
+                        <button type="button" data-close-modal="view-modal" class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                            <span class="sr-only">Close</span> <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div id="view-modal-content" class="text-sm text-gray-700 dark:text-gray-300 space-y-3 max-h-[70vh] overflow-y-auto pr-2">
+                        <!-- Content populated by JS -->
+                    </div>
+                    <div class="mt-5 sm:mt-6 text-right">
+                        <button type="button" data-close-modal="view-modal" class="gradient-btn text-white px-4 py-2 rounded-lg font-medium btn-hover">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+               <!-- Enroll Students Modal -->
+        <div id="enrollModal" class="modal fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-0 md:p-4 z-50 hidden" aria-labelledby="enroll-modal-title" role="dialog" aria-modal="true">
+            <div class="bg-white dark:bg-dark-800 shadow-xl overflow-hidden w-full h-full rounded-none md:w-full md:max-w-lg md:h-auto md:rounded-lg transform transition-all">
+                <div class="p-4 md:p-6 flex flex-col h-full">
+                    <div class="flex justify-between items-center mb-4 flex-shrink-0">
+                        <h3 id="enroll-modal-title" class="text-lg font-medium leading-6 text-gray-900 dark:text-white">Enroll Students in <span id="enroll-modal-course-name" class="font-bold">Course</span></h3>
+                        <button type="button" data-close-modal="enrollModal" class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                            <span class="sr-only">Close</span> <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <form id="enroll-form" class="flex flex-col flex-grow overflow-hidden">
+                        <input type="hidden" id="enroll-course-id">
+                        <div id="enroll-error" class="hidden bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 px-3 py-2 rounded-md mb-3 text-sm flex-shrink-0"></div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400 mb-2 flex-shrink-0">Select students to enroll. Already enrolled students are disabled.</p>
+                        
+                        
+                        <div class="flex justify-end space-x-2 mb-2 flex-shrink-0">
+                            <button type="button" id="enroll-select-all-btn" class="text-xs text-primary-600 dark:text-primary-400 hover:underline disabled:opacity-50 disabled:cursor-not-allowed" disabled>Select All Unenrolled</button>
+                            <button type="button" id="enroll-deselect-all-btn" class="text-xs text-primary-600 dark:text-primary-400 hover:underline disabled:opacity-50 disabled:cursor-not-allowed" disabled>Deselect All</button>
+                        </div>
+                        
+
+                        <div id="enroll-student-list" class="flex-grow overflow-y-auto border border-gray-200 dark:border-dark-600 rounded-md p-2 mb-4 space-y-1">
+                            <p class="text-center text-gray-500 dark:text-gray-400">Loading students...</p>
+                        </div>
+                        
+                        <div class="flex justify-end space-x-3 flex-shrink-0">
+                            <button type="button" data-close-modal="enrollModal" class="bg-gray-200 dark:bg-dark-600 hover:bg-gray-300 dark:hover:bg-dark-500 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium btn-hover">Cancel</button>
+                            <button type="submit" class="gradient-btn text-white px-4 py-2 rounded-lg font-medium btn-hover">Enroll Selected</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+    </div> <!-- End App Container -->
+
+   <script src="script.js" defer></script>
+</body>
+</html>
